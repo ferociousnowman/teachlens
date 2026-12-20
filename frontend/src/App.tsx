@@ -19,6 +19,17 @@ type LectureData = {
 const emptyData: LectureData = { transcript: null, chunks: null, events: null, gestures: null, visuals: null, notes: null, frames: null }
 const preferredId = import.meta.env.VITE_LECTURE_ID || ''
 const stamp = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+const cleanTitle = (raw?: string) => (raw || '')
+  .replace(/\.(mp4|mov|mkv|webm|avi|m4v)$/i, '')
+  .replace(/^\s*[\w-]+\.(com|net|org|io|in|cc|app|to)\b[\s_-]*/i, '')
+  .replace(/\b(144|240|360|480|720|1080|1440|2160)p\b/gi, '')
+  .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
+  .replace(/\s+_+\s+/g, ' · ')
+  .replace(/_+/g, ' ')
+  .replace(/\s+([,|])/g, '$1')
+  .replace(/\s{2,}/g, ' ')
+  .replace(/[\s,|·-]+$/, '')
+  .trim()
 const short = (text: string, max = 42) => text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
 const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : 'Something went wrong'
 
@@ -75,7 +86,6 @@ function buildTimeline(data: LectureData): TimelineItem[] {
 
 function App() {
   const [page, setPage] = useState<Page>('lecture')
-  const [role, setRole] = useState<'student' | 'instructor'>('student')
   const [tab, setTab] = useState<'transcript' | 'notes' | 'frames'>('transcript')
   const [lectures, setLectures] = useState<Lecture[]>([])
   const [lectureId, setLectureId] = useState('')
@@ -225,7 +235,7 @@ function App() {
     { page: 'home', label: 'Overview', icon: 'grid' }, { page: 'lecture', label: 'Lecture workspace', icon: 'play' },
     { page: 'upload', label: 'Upload your video', icon: 'upload' }, { page: 'quiz', label: 'Practice quiz', icon: 'quiz' },
   ]
-  const title = lecture?.title || 'Select a lecture'
+  const title = cleanTitle(lecture?.title) || 'Select a lecture'
 
   return <div className="shell">
     <aside className="sidebar">
@@ -238,7 +248,7 @@ function App() {
     <div className="main">
       <header className="topbar">
         <div className="breadcrumb">TeachLens <span>/</span> <strong>{nav.find(item => item.page === page)?.label}</strong></div>
-        <div className="top-actions"><span className="mode-label">{lecture?.status?.toUpperCase() || 'API'}</span><div className="role-switch"><button className={role === 'student' ? 'selected' : ''} onClick={() => setRole('student')}>Student</button><button className={role === 'instructor' ? 'selected' : ''} onClick={() => setRole('instructor')}>Instructor</button></div><span className="avatar">{role === 'student' ? 'S' : 'I'}</span></div>
+        <div className="top-actions"><span className="mode-label">{lecture?.status?.toUpperCase() || 'API'}</span></div>
       </header>
       {apiError && <div className="app-error" role="alert">{apiError} <button onClick={() => { void refreshLectures().then(items => { if (items.length && !lectureId) selectLecture(items[0].lecture_id); else if (lectureId) void loadLecture(lectureId) }).catch(cause => setApiError(messageOf(cause))) }}>Retry</button></div>}
       {page === 'home' && <main className="content home">
@@ -249,7 +259,7 @@ function App() {
         {lecture && <button className="featured" onClick={() => setPage('lecture')}><div className="featured-art"><span>PROCESSED LECTURE</span><strong>{short(title, 75)}</strong></div><div><span className="eyebrow">SELECTED LECTURE</span><h2>{title}</h2><p>{stamp(duration)} recording · {lecture.status}</p><span className="link">Enter workspace <Icon name="arrow" size={16}/></span></div></button>}
       </main>}
       {page === 'lecture' && <main className="lecture">
-        <div className="page-head"><div><span className="eyebrow">LECTURE / {lectureId || 'NONE SELECTED'}</span><h1>{title}</h1><p>{lectureLoading ? 'Loading lecture…' : lecture ? `Lecture status: ${lecture.status}` : 'Choose or upload a lecture to begin.'}</p></div><div className="lecture-tools">{lectures.length > 1 && <select aria-label="Select lecture" value={lectureId} onChange={event => selectLecture(event.target.value)}>{lectures.map(item => <option key={item.lecture_id} value={item.lecture_id}>{item.title}</option>)}</select>}<button className="btn secondary" onClick={() => setPage('upload')}><Icon name="upload" size={15}/> Upload your video</button><span className="duration"><Icon name="clock" size={15}/> {stamp(duration)}</span></div></div>
+        <div className="page-head"><div><span className="eyebrow">LECTURE / {lectureId || 'NONE SELECTED'}</span><h1>{title}</h1><p>{lectureLoading ? 'Loading lecture…' : lecture ? `Lecture status: ${lecture.status}` : 'Choose or upload a lecture to begin.'}</p></div><div className="lecture-tools">{lectures.length > 1 && <select aria-label="Select lecture" value={lectureId} onChange={event => selectLecture(event.target.value)}>{lectures.map(item => <option key={item.lecture_id} value={item.lecture_id}>{cleanTitle(item.title)}</option>)}</select>}<button className="btn secondary" onClick={() => setPage('upload')}><Icon name="upload" size={15}/> Upload your video</button><span className="duration"><Icon name="clock" size={15}/> {stamp(duration)}</span></div></div>
         <div className="lecture-grid"><div className="lecture-left">
           <section className="panel video-panel"><div className="video-area">{videoUrl ? <video ref={player} src={videoUrl} controls preload="metadata" onTimeUpdate={event => setTime(event.currentTarget.currentTime)} onError={() => setApiError('The video link could not be opened. Refresh the lecture to get a new link.')}/> : <div className="video-empty"><span className="eyebrow">LECTURE VIDEO</span><h2>{lectureLoading ? 'Loading video…' : 'Video is not ready yet'}</h2><p>{lecture ? 'The ingest stage must finish before playback is available.' : 'Choose a lecture from the API.'}</p></div>}</div><div className="video-footer"><span>{title}</span><span>{stamp(time)} / {stamp(duration)}</span></div></section>
           <section className="panel timeline"><div className="section-head"><div><span className="eyebrow">EXPLORE THE LECTURE</span><h2>One timeline, every available signal</h2></div><small>Select an event to seek</small></div><div className="ruler">{ticks.map((tick, index) => <span key={index}>{stamp(tick)}</span>)}</div>{(['topic', 'board', 'gesture'] as Lane[]).map(lane => <div className="lane" key={lane}><span className={`lane-title ${lane}`}>{lane === 'topic' ? 'Topics' : lane === 'board' ? 'Board' : 'Gestures'}</span><div className="track"><span className="playhead" style={{ left: `${Math.min(100, time / duration * 100)}%` }}/>{timeline.filter(item => item.lane === lane).map(item => <button key={item.id} className={`event ${lane}`} style={{ left: `${Math.min(100, item.start / duration * 100)}%`, width: `${Math.max(1.2, (item.end - item.start) / duration * 100)}%` }} title={`${stamp(item.start)} · ${item.detail}`} aria-label={`Jump to ${item.title} at ${stamp(item.start)}`} onClick={() => seek(item.start)}>{item.title}</button>)}{!timeline.some(item => item.lane === lane) && <span className="track-empty">{lane === 'topic' ? 'No knowledge chunks yet' : `${lane === 'board' ? 'Visual analysis' : 'Gesture analysis'} not available`}</span>}</div></div>)}<p className="timeline-tip"><Icon name="spark" size={14}/> Only signals produced by the pipeline appear here.</p></section>
