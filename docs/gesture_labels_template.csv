@@ -1,0 +1,18 @@
+start,end,label,hand
+# Copy this file to data/labels/<take>.csv and fill it in while watching the RECORDED lecture.
+# Do not run evaluate on this template: every row below is a commented-out example, not a label.
+# start/end: seconds (83.5) or what the player shows (1:23.5). Mark when the hand shape is fully formed until it starts to change.
+# label: point two three four open_palm fist thumbs_up thumbs_down pinch raised_hand emphasis
+#   counting one finger = point; emphasis = repeated beat strokes (not a single sweep)
+# hand (optional): the instructor's OWN left or right hand, not the side of the screen it appears on.
+# Expected from the demo script (check each one against the video; delete what did not happen):
+# 0:05,0:06,open_palm,right
+# 0:22,0:23,point,right
+# 0:30,0:31,two,right
+# 0:38,0:39,three,right
+# 0:55,0:57,point,right
+# 1:45,1:46,two,right
+# 2:20,2:22,point,right
+# 2:22,2:24,emphasis,right
+# 2:40,2:41,thumbs_up,right
+# 3:35,3:36,thumbs_up,right

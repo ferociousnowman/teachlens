@@ -1,0 +1,10 @@
+# Member 1 (vision and gestures): ai/gestures, ai/signs, ai/fusion. Python 3.11.
+# Install:  python -m pip install -r requirements-ai.txt
+# Then:     python -m ai.gestures download-models
+mediapipe==1.4.0                    # Tasks API only (no mp.solutions); brings opencv-contrib-python
+opencv-contrib-python==5.1.0.95
+numpy==2.4.6
+scikit-learn==1.9.1
+joblib==1.6.0
+pydantic==2.14.4
+pytest==9.2.0

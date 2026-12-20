@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets: never commit AWS keys
+.env
+.env.*
+!.env.example
+*.pem
+credentials*
+
+# Model weights: re-download with `python -m ai.gestures download-models`
+# (models/signs.joblib and models/signs_report.json are small and ARE committed)
+models/*.task
+
+# Recordings, landmarks and outputs (videos of people stay off GitHub)
+data/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.json.gz
+# ...except the real sample outputs the team shares (plan: "real sample outputs committed")
+!sample_data/**/*.json
+!sample_data/**/*.json.gz
+
+# MediaPipe sample photos (third-party); tests download them again when missing
+tests/fixtures/images/

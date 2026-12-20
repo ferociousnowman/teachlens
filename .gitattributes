@@ -1,0 +1,6 @@
+# Keep LF in the repo whatever OS each teammate uses
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.joblib binary
+*.gz binary
