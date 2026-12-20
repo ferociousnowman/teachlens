@@ -48,12 +48,6 @@ def main(argv=None) -> int:
         except ClientError:
             pass
     print(f"CloudWatch log groups: {', '.join(log_groups) or '(none)'}")
-    try:
-        kbs = aws.client("bedrock-agent").list_knowledge_bases(maxResults=50).get("knowledgeBaseSummaries", [])
-        for kb in kbs:
-            print(f"Knowledge Base (delete in the Bedrock console): {kb['name']} {kb['knowledgeBaseId']}")
-    except ClientError:
-        pass
     if not a.yes:
         print("\nNothing deleted. Run again with --yes to delete the above.")
         return 0

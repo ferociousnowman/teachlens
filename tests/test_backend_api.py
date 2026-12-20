@@ -11,7 +11,7 @@ from backend.app.config import get_settings
 from backend.app.services import get_services, reset_services
 from backend.app.storage import lecture_key
 from backend.pipeline.media import make_test_video
-from tests.fakes import FakeBedrock, FakeTranscribe
+from tests.fakes import FakeGemini, FakeTranscribe
 from tests.test_pipeline import LECTURE, QUIZ_REPLY
 
 
@@ -24,7 +24,8 @@ class SyncJobs:
 def api(monkeypatch, tmp_path):
     for k, v in {"AWS_ACCESS_KEY_ID": "testing", "AWS_SECRET_ACCESS_KEY": "testing", "AWS_SESSION_TOKEN": "testing",
                  "AWS_REGION": "us-east-1", "AWS_DEFAULT_REGION": "us-east-1", "TEACHLENS_BUCKET": "teachlens-test",
-                 "TEACHLENS_DATA_DIR": str(tmp_path / "lectures"), "TEACHLENS_GESTURE_FPS": "10"}.items():
+                 "TEACHLENS_DATA_DIR": str(tmp_path / "lectures"), "TEACHLENS_GESTURE_FPS": "10",
+                 "GEMINI_API_KEY": "testing"}.items():
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("AWS_PROFILE", raising=False)
     reset_services()
@@ -35,7 +36,7 @@ def api(monkeypatch, tmp_path):
         create_tables(aws.client("dynamodb"), get_settings(), log=lambda *a: None)
         svc = get_services()
         svc.transcribe = FakeTranscribe(svc.storage.s3, LECTURE)
-        svc.bedrock = FakeBedrock(QUIZ_REPLY)
+        monkeypatch.setattr(main, "make_gemini_client", lambda _: FakeGemini(QUIZ_REPLY))
         monkeypatch.setattr(main, "_jobs", SyncJobs())
         yield TestClient(main.app), svc
     reset_services()
@@ -73,8 +74,10 @@ def test_process_needs_the_upload_first(api):
     assert client.post("/lectures/nope/process").status_code == 404
 
 
-def test_end_to_end_upload_process_and_read_back(api, tmp_path):
+def test_end_to_end_upload_process_and_read_back(api, tmp_path, monkeypatch):
     client, svc = api
+    from backend.pipeline import runner
+    monkeypatch.setattr(runner.STAGE_BY_NAME["visuals"], "fn", lambda ctx: (_ for _ in ()).throw(runner.SkipStage("Nova vision not part of this test")))
     lid = _new_lecture(client, terms=["conduction", "thermal resistance"])
     video = make_test_video(tmp_path / "phone.mov", seconds=15, size="640x360", rate=24)
     svc.storage.put_file(video, lecture_key(lid, "raw/original.mov"))
@@ -86,7 +89,7 @@ def test_end_to_end_upload_process_and_read_back(api, tmp_path):
     assert lec["status"] == "ready", lec["stages"]
     for stage in ("ingest", "transcribe", "keyframes", "landmarks", "gestures", "fusion"):
         assert states[stage] == "done", (stage, lec["stages"][stage])
-    assert states["visuals"] == "skipped" and states["index"] == "skipped"
+    assert states["visuals"] == "skipped" and states["knowledge"] == "done" and states["index"] == "done"
     assert lec["duration"] == pytest.approx(15, abs=0.2)
     assert {"video.mp4", "transcript.json", "frames.json", "landmarks.json.gz", "gestures.json",
             "events.json"} <= set(lec["artifacts"])
@@ -168,12 +171,12 @@ def test_corrections_are_stored_and_applied_on_request(api):
     assert fixed["label"] == "open_palm" and fixed["corrected_from"] == {"label": "fist"}
 
 
-def test_chat_is_501_until_member3_then_logs_questions(api, monkeypatch):
+def test_chat_needs_knowledge_then_logs_questions(api, monkeypatch):
     client, svc = api
     lid = _new_lecture(client)
     body = {"lecture_id": lid, "question": "Why do windows lose heat?", "at_time": 12.5}
     r = client.post("/chat", json=body)
-    assert r.status_code == 501 and "Member 3" in r.json()["detail"]
+    assert r.status_code == 409 and "knowledge" in r.json()["detail"]
 
     def tutor(req):
         return {"answer": "Through conduction.", "answerable": True,

@@ -31,3 +31,6 @@ tests/fixtures/images/
 node_modules/
 frontend/dist/
 .vscode/
+.npm-cache/
+tmp/
+pytest-cache-files-*/

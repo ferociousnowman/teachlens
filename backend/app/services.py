@@ -16,7 +16,6 @@ class Services:
     storage: object
     db: object
     transcribe: object
-    bedrock: object
 
 
 @lru_cache
@@ -37,7 +36,6 @@ def get_services() -> Services:
         storage=storage,
         db=db,
         transcribe=aws.client("transcribe") if s.transcriber == "aws" else None,
-        bedrock=aws.client("bedrock-runtime"),
     )
 
 

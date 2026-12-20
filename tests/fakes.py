@@ -50,12 +50,15 @@ class FakeTranscribe:
         return {"VocabularyName": VocabularyName, "VocabularyState": "READY"}
 
 
-class FakeBedrock:
+class FakeGemini:
     def __init__(self, reply: str):
         self.reply = reply
         self.calls: list[dict] = []
+        self.models = self
 
-    def converse(self, **kw):
+    def generate_content(self, **kw):
         self.calls.append(kw)
-        return {"output": {"message": {"role": "assistant", "content": [{"text": self.reply}]}},
-                "stopReason": "end_turn", "usage": {"inputTokens": 1, "outputTokens": 1}}
+        return type("Reply", (), {"text": self.reply})()
+
+    def close(self):
+        pass

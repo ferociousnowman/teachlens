@@ -1,5 +1,7 @@
 # Member 2: AWS, backend and pipeline
 
+> Migration note: this document records the original Bedrock plan. The current runtime uses Gemini for quizzes, Tesseract for frame OCR, and local lexical search. Follow README.md and docs/member3.md for current setup; the Bedrock steps below are obsolete.
+
 This part takes an uploaded lecture video and runs every stage of the pipeline, keeping a status for each. It stores the results in S3 and DynamoDB and serves them to the frontend through a FastAPI API.
 
 | Path | What |

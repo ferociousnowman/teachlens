@@ -19,7 +19,7 @@ from .contracts import (
     QuizRequest, QuizResult, QuizSubmission, UploadUrlRequest, UploadUrlResponse, UrlResponse,
 )
 from .db import new_id, now_iso
-from .quiz import generate_quiz, public_quiz, score_quiz
+from .quiz import generate_quiz, make_gemini_client, public_quiz, score_quiz
 from .services import Services, get_services, lecture_context
 from .storage import ARTIFACTS, lecture_key
 
@@ -99,7 +99,7 @@ def get_local_file(key: str, expires: int = 0, sig: str = "", s: Services = Depe
 @app.get("/health")
 def health():
     s = get_settings()
-    return {"ok": True, "region": s.region, "bucket_set": bool(s.bucket), "text_model": s.text_model,
+    return {"ok": True, "region": s.region, "bucket_set": bool(s.bucket), "quiz_model": s.quiz_model,
             "storage": s.storage, "db": s.db, "transcriber": s.transcriber, "log_group": s.log_group}
 
 
@@ -245,11 +245,20 @@ def make_quiz(lecture_id: str, req: Optional[QuizRequest] = None, s: Services = 
     for name in ("events", "visuals"):
         k = lecture_key(lecture_id, f"{name}.json")
         extra[name] = s.storage.get_json(k) if s.storage.exists(k) else None
+    if not s.settings.gemini_api_key:
+        raise HTTPException(503, "GEMINI_API_KEY is not configured on the API server")
     try:
-        quiz = generate_quiz(s.bedrock, s.settings.text_model, lecture_id, transcript, extra["events"],
-                             extra["visuals"], req.n, req.level)
+        client = make_gemini_client(s.settings.gemini_api_key)
+        try:
+            quiz = generate_quiz(client, s.settings.quiz_model, lecture_id, transcript, extra["events"],
+                                 extra["visuals"], req.n, req.level)
+        finally:
+            client.close()
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(502, f"quiz generation failed: {exc}")
+    except Exception as exc:
+        log.exception("Gemini quiz generation failed")
+        raise HTTPException(502, "quiz generation failed: Gemini request unavailable") from exc
     s.db.put_quiz(quiz)
     s.storage.put_json(lecture_key(lecture_id, "quiz.json"), quiz)
     return public_quiz(quiz)

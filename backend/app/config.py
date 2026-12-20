@@ -23,8 +23,9 @@ class Settings:
     region: str = field(default_factory=lambda: _env("AWS_REGION") or _env("AWS_DEFAULT_REGION") or "us-east-1")
     bucket: str = field(default_factory=lambda: _env("TEACHLENS_BUCKET"))
     table_prefix: str = field(default_factory=lambda: _env("TEACHLENS_TABLE_PREFIX", "teachlens-"))
-    text_model: str = field(default_factory=lambda: _env("TEACHLENS_TEXT_MODEL", "amazon.nova-lite-v1:0"))
-    embed_model: str = field(default_factory=lambda: _env("TEACHLENS_EMBED_MODEL", "amazon.titan-embed-text-v2:0"))
+    gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
+    quiz_model: str = field(default_factory=lambda: _env("TEACHLENS_QUIZ_MODEL", "gemini-3.5-flash-lite"))
+    tesseract_cmd: str = field(default_factory=lambda: _env("TEACHLENS_TESSERACT_CMD", "tesseract"))
     language: str = field(default_factory=lambda: _env("TEACHLENS_TRANSCRIBE_LANGUAGE", "en-IN"))
     data_dir: Path = field(default_factory=lambda: Path(_env("TEACHLENS_DATA_DIR") or REPO_ROOT / "data" / "lectures"))
     cors_origins: list[str] = field(default_factory=lambda: [

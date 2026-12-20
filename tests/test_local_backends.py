@@ -13,7 +13,7 @@ from backend.app.storage import lecture_key
 from backend.pipeline import whisper
 from backend.pipeline.media import make_test_video
 from backend.pipeline.transcribe import to_transcript
-from tests.fakes import FakeBedrock, transcribe_raw
+from tests.fakes import FakeGemini, transcribe_raw
 from tests.test_pipeline import LECTURE, QUIZ_REPLY
 
 
@@ -26,7 +26,8 @@ class SyncJobs:
 def local_api(monkeypatch, tmp_path):
     for k, v in {"TEACHLENS_STORAGE": "local", "TEACHLENS_DB": "local", "TEACHLENS_TRANSCRIBER": "whisper",
                  "TEACHLENS_STORE_DIR": str(tmp_path / "store"), "TEACHLENS_DATA_DIR": str(tmp_path / "lectures"),
-                 "TEACHLENS_PUBLIC_URL": "http://testserver", "TEACHLENS_GESTURE_FPS": "10"}.items():
+                 "TEACHLENS_PUBLIC_URL": "http://testserver", "TEACHLENS_GESTURE_FPS": "10",
+                 "GEMINI_API_KEY": "testing"}.items():
         monkeypatch.setenv(k, v)
     calls = []
 
@@ -38,7 +39,7 @@ def local_api(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "_jobs", SyncJobs())
     reset_services()
     svc = get_services()
-    svc.bedrock = FakeBedrock(QUIZ_REPLY)
+    monkeypatch.setattr(main, "make_gemini_client", lambda _: FakeGemini(QUIZ_REPLY))
     yield TestClient(main.app), svc, calls
     reset_services()
 

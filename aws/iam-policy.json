@@ -24,18 +24,6 @@
       "Resource": "*"
     },
     {
-      "Sid": "BedrockModelsAndKnowledgeBases",
-      "Effect": "Allow",
-      "Action": [
-        "bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream",
-        "bedrock:Retrieve", "bedrock:RetrieveAndGenerate",
-        "bedrock:StartIngestionJob", "bedrock:GetIngestionJob", "bedrock:ListIngestionJobs",
-        "bedrock:ListKnowledgeBases", "bedrock:GetKnowledgeBase",
-        "bedrock:ListFoundationModels", "bedrock:GetFoundationModel", "bedrock:ListInferenceProfiles"
-      ],
-      "Resource": "*"
-    },
-    {
       "Sid": "PipelineLogs",
       "Effect": "Allow",
       "Action": [

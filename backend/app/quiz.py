@@ -32,6 +32,8 @@ def lecture_digest(transcript: dict, events: Optional[dict] = None, visuals: Opt
         lines += [f"[{_t(e['start'])}] {e['summary']}" for e in events["events"]]
     if visuals and visuals.get("frames"):
         eqs = [(f["t"], eq["latex"]) for f in visuals["frames"] for eq in f.get("equations", [])]
+        frame_text = [(f["t"], r["text"].strip()) for f in visuals["frames"]
+                      for r in f.get("regions", []) if r.get("text", "").strip()]
         if eqs:
             lines.append("\nEQUATIONS ON THE BOARD:")
             seen = set()
@@ -39,6 +41,13 @@ def lecture_digest(transcript: dict, events: Optional[dict] = None, visuals: Opt
                 if latex not in seen:
                     seen.add(latex)
                     lines.append(f"[{_t(t)}] {latex}")
+        if frame_text:
+            lines.append("\nTEXT VISIBLE IN FRAMES (OCR may contain errors):")
+            seen = set()
+            for t, visible in frame_text:
+                if visible not in seen:
+                    seen.add(visible)
+                    lines.append(f"[{_t(t)}] {visible}")
     text = "\n".join(lines)
     return text if len(text) <= max_chars else text[:max_chars] + "\n[... lecture truncated ...]"
 
@@ -104,17 +113,24 @@ def clean_questions(items: list, duration: Optional[float]) -> list[dict]:
     return out
 
 
-def ask_model(bedrock_runtime, model_id: str, prompt: str) -> str:
-    resp = bedrock_runtime.converse(
-        modelId=model_id,
-        system=[{"text": SYSTEM}],
-        messages=[{"role": "user", "content": [{"text": prompt}]}],
-        inferenceConfig={"maxTokens": 3000, "temperature": 0.3},
+def make_gemini_client(api_key: str):
+    try:
+        from google import genai
+    except ImportError as exc:
+        raise RuntimeError("google-genai is not installed; install requirements-backend.txt") from exc
+    return genai.Client(api_key=api_key)
+
+
+def ask_model(client, model_id: str, prompt: str) -> str:
+    resp = client.models.generate_content(
+        model=model_id,
+        contents=prompt,
+        config={"system_instruction": SYSTEM, "response_mime_type": "application/json", "temperature": 0.3},
     )
-    return "".join(c.get("text", "") for c in resp["output"]["message"]["content"])
+    return resp.text or ""
 
 
-def generate_quiz(bedrock_runtime, model_id: str, lecture_id: str, transcript: dict,
+def generate_quiz(client, model_id: str, lecture_id: str, transcript: dict,
                   events: Optional[dict] = None, visuals: Optional[dict] = None,
                   n: int = 5, level: str = "standard") -> dict:
     if not transcript.get("segments"):
@@ -124,7 +140,7 @@ def generate_quiz(bedrock_runtime, model_id: str, lecture_id: str, transcript: d
     questions: list[dict] = []
     for _ in range(2):
         try:
-            questions = clean_questions(parse_json_list(ask_model(bedrock_runtime, model_id, prompt)), duration)
+            questions = clean_questions(parse_json_list(ask_model(client, model_id, prompt)), duration)
         except ValueError:
             questions = []
         if questions:

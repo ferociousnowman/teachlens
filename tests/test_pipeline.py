@@ -15,7 +15,7 @@ from backend.pipeline.keyframes import add_frames_at, extract_keyframes, frame_i
 from backend.pipeline.media import clean_video, make_test_video, probe
 from backend.pipeline.slides import candidate_terms
 from backend.pipeline.transcribe import to_transcript, vocabulary_phrase, vocabulary_phrases
-from tests.fakes import FakeBedrock, transcribe_raw
+from tests.fakes import FakeGemini, transcribe_raw
 from tools.validate import validate_dir
 
 LECTURE = [
@@ -177,11 +177,11 @@ def test_quiz_questions_are_validated_not_repaired():
 
 
 def test_generate_and_score_quiz():
-    fake = FakeBedrock(QUIZ_REPLY)
+    fake = FakeGemini(QUIZ_REPLY)
     transcript = to_transcript(transcribe_raw(LECTURE), duration=20)
-    quiz = generate_quiz(fake, "amazon.nova-lite-v1:0", "lec_1", transcript, n=2)
-    assert len(quiz["questions"]) == 2 and quiz["model"] == "amazon.nova-lite-v1:0"
-    prompt = fake.calls[0]["messages"][0]["content"][0]["text"]
+    quiz = generate_quiz(fake, "gemini-3.5-flash-lite", "lec_1", transcript, n=2)
+    assert len(quiz["questions"]) == 2 and quiz["model"] == "gemini-3.5-flash-lite"
+    prompt = fake.calls[0]["contents"]
     assert "[0.5s] Today we look at heat loss in winter." in prompt
     res = score_quiz(quiz, [0, 0], "student-1")
     assert (res["score"], res["total"]) == (1, 2)
@@ -191,7 +191,7 @@ def test_generate_and_score_quiz():
 
 def test_quiz_fails_cleanly_on_unusable_reply():
     with pytest.raises(RuntimeError):
-        generate_quiz(FakeBedrock("Sorry, I cannot help."), "m", "lec_1",
+        generate_quiz(FakeGemini("Sorry, I cannot help."), "m", "lec_1",
                       to_transcript(transcribe_raw(LECTURE)))
 
 
@@ -205,12 +205,13 @@ def test_runner_local_without_transcript(tmp_path, monkeypatch):
     video = make_test_video(tmp_path / "in.mp4", seconds=1)
     monkeypatch.setattr(runner.STAGE_BY_NAME["landmarks"], "fn", lambda ctx: ctx.path("landmarks.json.gz").write_bytes(b"x") or "fake")
     monkeypatch.setattr(runner.STAGE_BY_NAME["gestures"], "fn", lambda ctx: ctx.write_json("gestures.json", {"events": []}) and "fake")
+    monkeypatch.setattr(runner.STAGE_BY_NAME["visuals"], "fn", lambda ctx: (_ for _ in ()).throw(runner.SkipStage("visual analysis not part of this test")))
     res = runner.run_pipeline(_ctx(tmp_path, video))
     state = {k: v["state"] for k, v in res.items()}
     assert state["ingest"] == "done" and state["keyframes"] == "done" and state["gestures"] == "done"
     assert state["transcribe"] == "skipped" and state["fusion"] == "skipped"
     assert res["fusion"]["message"] == "needs transcript.json"
-    assert state["visuals"] == "skipped" and "not built yet" in res["visuals"]["message"]
+    assert state["visuals"] == "skipped" and "not part of this test" in res["visuals"]["message"]
     assert (tmp_path / "t" / "pipeline.log").exists()
 
 

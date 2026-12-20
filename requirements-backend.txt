@@ -3,10 +3,13 @@
 fastapi==0.168.3
 uvicorn==0.58.0
 boto3==1.45.5
+botocore[crt]==1.45.5  # Required when boto3 uses an aws login profile.
 python-dotenv==1.2.4
+google-genai==3.12.0
 imageio-ffmpeg==0.8.2
 pypdf==7.4.2
 faster-whisper==1.2.1
+av>=11,<19  # faster-whisper 1.2.1 passes metadata_errors, removed in PyAV 19
 # tests
 httpx==0.29.0
 moto[s3,dynamodb]==5.2.7
