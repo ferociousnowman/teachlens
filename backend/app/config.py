@@ -25,6 +25,7 @@ class Settings:
     table_prefix: str = field(default_factory=lambda: _env("TEACHLENS_TABLE_PREFIX", "teachlens-"))
     gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
     quiz_model: str = field(default_factory=lambda: _env("TEACHLENS_QUIZ_MODEL", "gemini-3.5-flash-lite"))
+    tutor_model: str = field(default_factory=lambda: _env("TEACHLENS_TUTOR_MODEL", "gemini-3.5-flash-lite"))
     tesseract_cmd: str = field(default_factory=lambda: _env("TEACHLENS_TESSERACT_CMD", "tesseract"))
     language: str = field(default_factory=lambda: _env("TEACHLENS_TRANSCRIBE_LANGUAGE", "en-IN"))
     data_dir: Path = field(default_factory=lambda: Path(_env("TEACHLENS_DATA_DIR") or REPO_ROOT / "data" / "lectures"))

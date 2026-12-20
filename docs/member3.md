@@ -1,6 +1,6 @@
 ﻿# Member 3: lecture intelligence
 
-This module uses Tesseract for frame OCR, local lexical retrieval for search, extractive chat for cited answers, and Gemini for quiz generation. Bedrock is no longer part of the runtime.
+This module uses Tesseract for frame OCR, local lexical retrieval for search, Gemini for chat answers with citations, and Gemini for quiz generation. Bedrock is no longer part of the runtime.
 
 ## Frame OCR
 
@@ -10,7 +10,7 @@ Set TEACHLENS_TESSERACT_CMD in .env to the executable path when it is not on PAT
 
 ## Knowledge, search, and chat
 
-ai/knowledge/stage.py reads the transcript and available gesture and visual events to produce chunks.json and notes.json. ai/rag/stage.py writes a local lexical index. The API chat route retrieves source chunks and returns extractive answers with timestamps. No model API or embedding service is needed for chat.
+ai/knowledge/stage.py reads the transcript and available gesture and visual events to produce chunks.json and notes.json. ai/rag/stage.py writes a local lexical index. The API chat route retrieves source chunks with the lexical index. When the question's words match the lecture, up to five matching chunks (speech, board text and teacher actions, each with its time range) go to the Gemini model set by TEACHLENS_TUTOR_MODEL, default gemini-3.5-flash-lite. When they do not match, for example a practice exercise such as solve 5x=10, Gemini gets the whole lecture (at most 40 chunks, nearest the current playback time). The last four chat turns and the question go with them. Gemini must take facts and methods only from those excerpts, solves the student's own exercises with the lecture's methods and says when a step goes beyond the lecture, refuses questions on a different subject, and returns JSON with the answer, whether the excerpts answer the question, and which excerpts it used. Each used excerpt becomes a citation pointing at the line in it that best matches the answer. A failed Gemini call is tried once more. If the key is missing or both attempts fail, a question that matched returns the extractive answer, and one that did not is refused. The extractive answer, which quotes the best matching lines with timestamps. TEACHLENS_TUTOR_MODE=extractive forces the extractive answer; the test suite sets it so tests never call the network.
 
 ## Quizzes
 

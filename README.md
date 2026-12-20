@@ -11,7 +11,7 @@ TeachLens turns a recorded lecture into a video timeline with transcript, gestur
 | Video, metadata, transcript | Amazon S3, DynamoDB, and Transcribe in the shared AWS project; local files, SQLite, and faster-whisper are also supported |
 | Gestures | MediaPipe and local fusion code |
 | Frame text and boxes | Tesseract OCR on extracted JPEG keyframes |
-| Search and chat | Local lexical retrieval and extractive answers with timestamps |
+| Search and chat | Local lexical retrieval finds the lecture moments; Gemini explains them in plain words with timestamp citations, and the chat falls back to quoting those moments if Gemini is unavailable |
 | Quizzes | Gemini Developer API, called only by the backend |
 
 Bedrock is not used. Tesseract reads visible text; it cannot reliably understand handwriting, drawings, or the meaning of a whole frame. Gemini free-tier access and AWS free usage have limits and do not guarantee a zero bill. The Gemini Developer API terms prohibit API clients directed toward or likely to be accessed by under-18 users. This setup is for the adult-operated hackathon demo; choose an appropriate service and safeguards before student use.
@@ -55,7 +55,7 @@ npm install
 npm run dev -- --host 127.0.0.1
 ~~~
 
-Open http://127.0.0.1:5173. The API documentation is at http://127.0.0.1:8000/docs. Upload a lecture in the frontend; processing starts after upload. Quiz generation needs GEMINI_API_KEY, while upload, transcription, gestures, OCR, and extractive chat do not.
+Open http://127.0.0.1:5173. The API documentation is at http://127.0.0.1:8000/docs. Upload a lecture in the frontend; processing starts after upload. Quiz generation and the explained chat answers need GEMINI_API_KEY. Upload, transcription, gestures, OCR, and quoted chat answers work without it.
 
 For a local run without AWS, set TEACHLENS_STORAGE=local, TEACHLENS_DB=local, TEACHLENS_TRANSCRIBER=whisper, and TEACHLENS_LOG_GROUP= in .env. The upload and API flow remains the same.
 

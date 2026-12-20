@@ -36,6 +36,6 @@ TeachLens is a hackathon prototype that runs on one laptop: the API listens on `
 | No upload size limit | A presigned PUT accepts any size, so a large upload costs storage and processing. | Switch to a presigned POST with a `content-length-range`, and refuse videos over a set length at ingest. |
 | AWS key broader than needed | The demo's AWS key has more permissions than the app uses. | Use the least-privilege policy in `aws/iam-policy.json` (S3 bucket, Transcribe, DynamoDB `teachlens-*` tables, CloudWatch Logs only), prefer `aws login` or roles over long-lived keys, and rotate the demo key after judging. |
 | S3 CORS allows any origin | Presigned links still need a valid signature, so the risk is low, but the rule is wider than needed. | Limit the bucket's CORS origins to the website's real address. |
-| Free Gemini tier | Google may use free-tier prompts to improve its products. | Use only demo lectures on the free tier; use a paid tier or Amazon Bedrock for real student data. |
+| Free Gemini tier | Google may use free-tier prompts to improve its products. Chat questions, recent chat turns and matching lecture excerpts are sent to Gemini, as is the lecture digest for quizzes. | Use only demo lectures on the free tier; use a paid tier or Amazon Bedrock for real student data. |
 | No rate limits | Repeated chat or quiz calls can use up the Gemini quota. | Add per-user rate limits at the API or an API gateway. |
 | AWS error text passed to clients | Some error responses include AWS's error message. | Return a generic message and log the details. |

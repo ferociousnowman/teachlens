@@ -67,3 +67,4 @@ def aws_backends_by_default(monkeypatch):
     monkeypatch.setenv("TEACHLENS_DB", "dynamodb")
     monkeypatch.setenv("TEACHLENS_TRANSCRIBER", "aws")
     monkeypatch.setenv("TEACHLENS_LOG_GROUP", "")
+    monkeypatch.setenv("TEACHLENS_TUTOR_MODE", "extractive")
