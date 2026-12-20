@@ -248,7 +248,6 @@ function App() {
     <div className="main">
       <header className="topbar">
         <div className="breadcrumb">TeachLens <span>/</span> <strong>{nav.find(item => item.page === page)?.label}</strong></div>
-        <div className="top-actions"><span className="mode-label">{lecture?.status?.toUpperCase() || 'API'}</span></div>
       </header>
       {apiError && <div className="app-error" role="alert">{apiError} <button onClick={() => { void refreshLectures().then(items => { if (items.length && !lectureId) selectLecture(items[0].lecture_id); else if (lectureId) void loadLecture(lectureId) }).catch(cause => setApiError(messageOf(cause))) }}>Retry</button></div>}
       {page === 'home' && <main className="content home">
