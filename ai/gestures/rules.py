@@ -1,10 +1,3 @@
-"""Per-frame static gesture rules.
-
-Each gesture is a finger pattern. Its score is the geometric mean, over the fingers the
-pattern cares about, of how well each finger agrees (ext for "extended", 1 - ext for
-"curled"). Thumbs up and down also multiply in a direction factor. The score says how
-well the hand matches the pattern; it is not a calibrated probability.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -30,8 +23,8 @@ DEFAULT_MIN_SCORE = 0.6
 
 @dataclass
 class FrameLabel:
-    label: str                   # a HAND_LABELS entry, or "unknown"
-    score: float                 # best pattern score
+    label: str
+    score: float
     finger_count: int
     scores: dict[str, float] = field(default_factory=dict)
 
@@ -68,7 +61,6 @@ def classify(feat: HandFeatures, min_score: float = DEFAULT_MIN_SCORE) -> FrameL
 
 
 def count_for(label: str, finger_count: Optional[int]) -> Optional[int]:
-    """Number shown by a counting gesture, or None when the gesture is not a count."""
     if label in LABEL_COUNT:
         return LABEL_COUNT[label]
     return None

@@ -1,13 +1,3 @@
-"""A fixed-length feature vector for a short sequence of hand landmarks.
-
-Per frame:
-- primary hand shape: 21 world landmarks relative to the wrist, divided by palm length (63)
-- second hand shape, the same way, zeros when absent (63) and a presence flag (1)
-- second wrist position relative to the primary wrist, in primary palm lengths on screen (2)
-- primary wrist path since the first frame, in palm lengths on screen (2)
-The primary hand is the one seen most. Left-handed signing is mirrored so the primary
-hand always looks like a right hand. The sequence is resampled to T evenly spaced steps.
-"""
 from __future__ import annotations
 
 from typing import Optional
@@ -28,7 +18,6 @@ def _shape(world: np.ndarray, flip: bool) -> np.ndarray:
 
 
 def sequence_features(frames: list[dict], width: int, height: int, T: int = T_DEFAULT) -> Optional[np.ndarray]:
-    """frames: [{"t": float, "hands": [{"side", "world", "pts"}, ...]}, ...] (landmarks.json frames)."""
     counts = {"left": 0, "right": 0}
     for fr in frames:
         for h in fr["hands"]:

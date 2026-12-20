@@ -1,12 +1,3 @@
-"""Turn per-frame labels into time segments, and find pose-level gestures.
-
-Hand-shape labels are smoothed with a sliding majority vote, then cut into segments;
-segments shorter than `min_duration` are dropped and short gaps are bridged.
-Pose-level gestures come from the pose landmarks:
-- raised_hand: wrist well above the shoulder line.
-- emphasis:    repeated fast wrist strokes (beat gestures), measured relative to the
-               shoulders so walking across the room does not count.
-"""
 from __future__ import annotations
 
 from collections import Counter
@@ -27,7 +18,6 @@ class Segment:
 
 
 def smooth_labels(times: Sequence[float], labels: Sequence[Optional[str]], window_s: float = 0.5) -> list[Optional[str]]:
-    """Majority vote in a centred window. None = no hand in that frame."""
     t = np.asarray(times, dtype=float)
     out: list[Optional[str]] = []
     for i, ti in enumerate(t):
@@ -43,7 +33,6 @@ def smooth_labels(times: Sequence[float], labels: Sequence[Optional[str]], windo
 
 def segments(times: Sequence[float], labels: Sequence[Optional[str]], frame_dt: float,
              min_duration: float = 0.3, max_gap: float = 0.25, drop=("unknown",)) -> list[Segment]:
-    """Runs of equal labels; gaps (None or 'unknown') up to max_gap inside a run are bridged."""
     runs: list[Segment] = []
     for i, (t, lab) in enumerate(zip(times, labels)):
         if lab is None or lab in drop:
@@ -55,8 +44,6 @@ def segments(times: Sequence[float], labels: Sequence[Optional[str]], frame_dt: 
             runs.append(Segment(lab, t, t + frame_dt, [i]))
     return [r for r in runs if r.end - r.start >= min_duration - 1e-6]
 
-
-# ---------------------------------------------------------------------- pose helpers
 
 L_SH, R_SH, L_WR, R_WR = 11, 12, 15, 16
 
@@ -71,7 +58,6 @@ def pose_px(pose, idx: int, width: int, height: int) -> Optional[np.ndarray]:
 
 
 def shoulder_frame(pose, width: int, height: int) -> Optional[tuple[np.ndarray, float]]:
-    """(shoulder midpoint in px, shoulder width in px) or None."""
     ls, rs = pose_px(pose, L_SH, width, height), pose_px(pose, R_SH, width, height)
     if ls is None or rs is None:
         return None
@@ -80,7 +66,6 @@ def shoulder_frame(pose, width: int, height: int) -> Optional[tuple[np.ndarray, 
 
 
 def is_resting(pose, wrist_xy, width: int, height: int, below: float = 1.3) -> bool:
-    """True when the wrist hangs below the waist line (shoulders + 1.3 shoulder widths)."""
     sf = shoulder_frame(pose, width, height)
     if sf is None:
         return False
@@ -89,18 +74,16 @@ def is_resting(pose, wrist_xy, width: int, height: int, below: float = 1.3) -> b
 
 
 def raised_score(pose, side: str, width: int, height: int) -> Optional[float]:
-    """0..1: how clearly the wrist is above the shoulders. None if not measurable."""
     sf = shoulder_frame(pose, width, height)
     wrist = pose_px(pose, L_WR if side == "left" else R_WR, width, height)
     if sf is None or wrist is None:
         return None
     mid, sw = sf
-    rise = (mid[1] - wrist[1]) / sw       # shoulder widths above the shoulder line
+    rise = (mid[1] - wrist[1]) / sw
     return sigmoid((rise - 0.9) / 0.15)
 
 
 def wrist_track(frames: list[dict], side: str, width: int, height: int) -> np.ndarray:
-    """Wrist position relative to the shoulder midpoint, in shoulder widths; NaN when missing."""
     out = np.full((len(frames), 2), np.nan)
     for i, fr in enumerate(frames):
         pose = fr.get("pose")
@@ -112,7 +95,6 @@ def wrist_track(frames: list[dict], side: str, width: int, height: int) -> np.nd
 
 
 def _median3(track: np.ndarray) -> np.ndarray:
-    """Remove one-frame spikes (pose jitter) but keep real strokes and steps."""
     out = track.copy()
     for i in range(1, len(track) - 1):
         win = track[i - 1:i + 2]
@@ -124,12 +106,6 @@ def _median3(track: np.ndarray) -> np.ndarray:
 def beat_segments(times: Sequence[float], track: np.ndarray, speed_thresh: float = 1.8,
                   min_peaks: int = 3, max_peak_gap: float = 1.0, min_reversals: int = 2
                   ) -> list[tuple[float, float, float]]:
-    """(start, end, score) for bursts of fast back-and-forth wrist strokes (beats).
-
-    Speed is in shoulder widths per second. A burst needs min_peaks fast strokes, no more than
-    max_peak_gap apart, that change direction at least min_reversals times: one fast move, a camera
-    cut or pose jitter is not a beat. score = mean peak speed / (2 x threshold), capped at 1: a
-    strength measure, not a probability."""
     t = np.asarray(times, dtype=float)
     if len(t) < 3:
         return []
@@ -140,7 +116,8 @@ def beat_segments(times: Sequence[float], track: np.ndarray, speed_thresh: float
     speed = np.linalg.norm(vel, axis=1)
     peaks = [i for i in range(1, len(t) - 1)
              if np.isfinite(speed[i]) and speed[i] > speed_thresh
-             and speed[i] >= np.nan_to_num(speed[i - 1]) and speed[i] >= np.nan_to_num(speed[i + 1])]
+             and speed[i] >= np.nan_to_num(speed[i - 1]) and speed[i] >= np.nan_to_num(speed[i + 1])
+             and max(np.nan_to_num(speed[i - 1]), np.nan_to_num(speed[i + 1])) >= 0.4 * speed_thresh]
     out, group = [], []
     for i in peaks + [None]:
         if i is not None and (not group or t[i] - t[group[-1]] <= max_peak_gap):

@@ -1,16 +1,3 @@
-"""transcript.json + gestures.json (+ signs.json, visuals.json) -> events.json
-
-Rules. A gesture alone never makes an interpretation; speech has to support it.
-- pointing_reference: a pointing gesture within `window_s` of a deictic word
-  ("this", "here", "look"...). If visuals.json has boxed content near that time and the
-  fingertip ray passes close to a box, that box becomes the target (geometry, inferred).
-- enumeration: at least two ordinal words ("first", "second"...) each matched by a hand
-  showing that many fingers within `window_s`, in increasing order.
-- emphasis: an emphasis phrase ("important", "remember"...). Gestures within `window_s`
-  (beat strokes, pointing, raised hand) are added as evidence; without one the event is
-  speech-only, and `modalities` says so.
-- sign: every recognised sign, with the speech around it as context.
-"""
 from __future__ import annotations
 
 import re
@@ -33,11 +20,11 @@ _NORM = re.compile(r"[^a-z0-9]+")
 
 @dataclass
 class FuseParams:
-    window_s: float = 1.5            # speech-gesture pairing window
+    window_s: float = 1.5
     emphasis_window_s: float = 2.0
-    enum_max_gap_s: float = 45.0     # longest pause between items of one list
-    target_max_dist: float = 0.08    # fingertip ray to box, as a fraction of the frame diagonal
-    target_time_s: float = 5.0       # how far from the gesture a visual frame may be
+    enum_max_gap_s: float = 45.0
+    target_max_dist: float = 0.08
+    target_time_s: float = 5.0
 
 
 @dataclass
@@ -56,7 +43,6 @@ def norm_word(s: str) -> str:
 
 
 def flatten_words(transcript: dict) -> list[W]:
-    """All words in time order. Segments without word timings get evenly spread words."""
     out: list[W] = []
     for seg in TranscriptFile.model_validate(transcript).segments:
         if seg.words:
@@ -106,8 +92,6 @@ def _segments_between(words: list[W], t0: float, t1: float) -> list[str]:
     return seen
 
 
-# ---------------------------------------------------------------------- pointing target
-
 def boxes_near(visuals: Optional[dict], t: float, max_dt: float) -> tuple[Optional[str], list[dict]]:
     if not visuals:
         return None, []
@@ -123,7 +107,6 @@ def boxes_near(visuals: Optional[dict], t: float, max_dt: float) -> tuple[Option
 
 def resolve_target(fingertip, direction, boxes: list[dict], width: int, height: int,
                    max_dist: float) -> Optional[tuple[dict, float]]:
-    """Box the fingertip is on or points at, with distance as a fraction of the frame diagonal."""
     tip = np.array([fingertip[0] * width, fingertip[1] * height])
     d = np.asarray(direction, dtype=float)
     d = d / (np.linalg.norm(d) or 1.0)
@@ -135,13 +118,11 @@ def resolve_target(fingertip, direction, boxes: list[dict], width: int, height: 
         if x0 <= tip[0] <= x1 and y0 <= tip[1] <= y1:
             dist = 0.0
         else:
-            # closest point of the box to the ray from the fingertip
             dist = np.inf
             for s in np.linspace(0, diag, 200):
                 p = tip + s * d
                 q = np.array([np.clip(p[0], x0, x1), np.clip(p[1], y0, y1)])
                 dist = min(dist, float(np.linalg.norm(p - q)))
-            # being near the fingertip also counts, even if the ray misses
             q = np.array([np.clip(tip[0], x0, x1), np.clip(tip[1], y0, y1)])
             dist = min(dist, float(np.linalg.norm(tip - q)))
         frac = dist / diag
@@ -149,8 +130,6 @@ def resolve_target(fingertip, direction, boxes: list[dict], width: int, height: 
             best = (b, frac)
     return best if best and best[1] <= max_dist else None
 
-
-# ---------------------------------------------------------------------- the rules
 
 def pointing_references(words, gestures, visuals, video, p: FuseParams) -> list[dict]:
     events = []
@@ -253,7 +232,7 @@ def emphases(words, gestures, p: FuseParams) -> list[dict]:
     events = []
     for first, last in cues:
         if events and events[-1]["_seg"] == first.seg:
-            continue  # one emphasis event per sentence
+            continue
         near = [g for g in support if _overlaps(g, first.start - p.emphasis_window_s, last.end + p.emphasis_window_s)]
         said = snippet(words, first.idx, 6, 8)
         start = min([first.start] + [g["start"] for g in near])

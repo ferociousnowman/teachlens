@@ -1,4 +1,3 @@
-"""Find signs in a lecture's landmarks.json.gz with a sliding window -> signs.json"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -18,9 +17,6 @@ SCORE_MEANING = ("Highest classifier probability (logistic regression or MLP pre
 
 
 def _vote(candidates: list, hop_s: float, min_len_s: float) -> list:
-    """Each hop-sized time slice takes the label of the most confident window that fully covers
-    it; runs of one label become events. Unlike merging then suppressing, two different signs
-    back to back both survive, and an over-long chain of windows cannot swallow a neighbour."""
     if not candidates:
         return []
     t0 = min(c[0] for c in candidates)

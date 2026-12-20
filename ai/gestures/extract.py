@@ -1,15 +1,3 @@
-"""Pose and hand landmarks from video frames.
-
-Strategies:
-- crop:     PoseLandmarker finds the wrists; a square crop around each wrist is enlarged
-            and HandLandmarker runs on it. Works when hands are small in a wide lecture shot.
-- full:     HandLandmarker on the whole frame. Best for close-up webcam clips.
-- holistic: HolisticLandmarker (pose and both hands in one model).
-- auto:     crop where the pose shows a wrist in frame, full frame when it finds nothing.
-
-Sides are the person's own left and right, as MediaPipe's pose and hand models both
-report them for a normal (non-mirrored) camera. Pass mirrored=True for selfie-mirrored video.
-"""
 from __future__ import annotations
 
 import gzip
@@ -31,7 +19,6 @@ from .video import iter_frames, probe
 
 STRATEGIES = ("auto", "crop", "full", "holistic")
 
-# PoseLandmarker indices (person-centric)
 NOSE, L_SHOULDER, R_SHOULDER, L_ELBOW, R_ELBOW, L_WRIST, R_WRIST = 0, 11, 12, 13, 14, 15, 16
 L_PINKY, R_PINKY, L_INDEX, R_INDEX = 17, 18, 19, 20
 POSE_HAND = {
@@ -59,11 +46,10 @@ def wrist_visible(pose, side: str, min_vis: float = 0.5) -> bool:
 
 def hand_crop_box(pose, side: str, width: int, height: int, min_vis: float = 0.5,
                   scale: float = 1.7) -> Optional[tuple[int, int, int]]:
-    """Square crop (x0, y0, size) in pixels around one hand, from pose landmarks, or None."""
     if not wrist_visible(pose, side, min_vis):
         return None
     idx = POSE_HAND[side]
-    px = lambda lm: np.array([lm.x * width, lm.y * height])  # noqa: E731
+    px = lambda lm: np.array([lm.x * width, lm.y * height])
     wrist = px(pose[idx["wrist"]])
     shoulder_w = float(np.linalg.norm(px(pose[L_SHOULDER]) - px(pose[R_SHOULDER])))
     elbow_lm = pose[idx["elbow"]]
@@ -81,7 +67,6 @@ def hand_crop_box(pose, side: str, width: int, height: int, min_vis: float = 0.5
 
 
 def crop_square(rgb: np.ndarray, x0: int, y0: int, size: int, out: int) -> np.ndarray:
-    """Crop a square that may run past the image edge (padded with black), resized to out x out."""
     h, w = rgb.shape[:2]
     canvas = np.zeros((size, size, 3), dtype=rgb.dtype)
     sx0, sy0 = max(x0, 0), max(y0, 0)
@@ -92,8 +77,6 @@ def crop_square(rgb: np.ndarray, x0: int, y0: int, size: int, out: int) -> np.nd
 
 
 class LandmarkExtractor:
-    """Turns frames into {"t", "pose", "hands"} dicts matching schemas.FrameObs."""
-
     def __init__(self, strategy: str = "auto", mirrored: bool = False, video_mode: bool = True,
                  num_hands: int = 2, crop_px: int = 256, min_wrist_visibility: float = 0.5,
                  min_palm_frac: float = 0.08):
@@ -104,17 +87,14 @@ class LandmarkExtractor:
         self.video_mode = video_mode
         self.crop_px = crop_px
         self.min_vis = min_wrist_visibility
-        # A real hand's palm (wrist to middle knuckle) measured 0.17-0.75 of the crop side in tests;
-        # tiny phantom hands the model finds inside a badly placed crop measured 0.04-0.16.
         self.min_palm_frac = min_palm_frac
         self._last_ts = -1
         mode = vision.RunningMode.VIDEO if video_mode else vision.RunningMode.IMAGE
-        opt = lambda key: BaseOptions(model_asset_path=str(model_path(key)))  # noqa: E731
+        opt = lambda key: BaseOptions(model_asset_path=str(model_path(key)))
         self._pose = self._hand_full = self._hand_crop = self._holistic = None
         if strategy in ("crop", "auto"):
             self._pose = vision.PoseLandmarker.create_from_options(vision.PoseLandmarkerOptions(
                 base_options=opt("pose"), running_mode=mode, num_poses=1))
-            # Crops change position every frame, so the crop detector runs in IMAGE mode.
             self._hand_crop = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
                 base_options=opt("hand"), running_mode=vision.RunningMode.IMAGE, num_hands=1,
                 min_hand_detection_confidence=0.4, min_hand_presence_confidence=0.4))
@@ -125,7 +105,6 @@ class LandmarkExtractor:
             self._holistic = vision.HolisticLandmarker.create_from_options(vision.HolisticLandmarkerOptions(
                 base_options=opt("holistic"), running_mode=mode))
 
-    # ------------------------------------------------------------------ lifecycle
     def close(self) -> None:
         for task in (self._pose, self._hand_full, self._hand_crop, self._holistic):
             if task is not None:
@@ -137,7 +116,6 @@ class LandmarkExtractor:
     def __exit__(self, *exc):
         self.close()
 
-    # ------------------------------------------------------------------ helpers
     def _detect(self, task, image, ts):
         return task.detect_for_video(image, ts) if self.video_mode else task.detect(image)
 
@@ -158,7 +136,6 @@ class LandmarkExtractor:
             "world": [[_r(w.x, 5), _r(w.y, 5), _r(w.z, 5)] for w in world],
         }
 
-    # ------------------------------------------------------------------ main entry
     def process(self, frame_bgr: np.ndarray, t: float) -> dict:
         rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
         ts = int(round(t * 1000))
@@ -210,18 +187,16 @@ class LandmarkExtractor:
             if not res.hand_landmarks:
                 continue
             lms, world, handed = res.hand_landmarks[0], res.hand_world_landmarks[0], res.handedness[0]
-            # The crop must contain this side's hand: its wrist has to sit near the pose wrist.
             pw = pose[POSE_HAND[side]["wrist"]]
             cx, cy = (pw.x * w - x0) / size, (pw.y * h - y0) / size
             if np.hypot(lms[0].x - cx, lms[0].y - cy) > 0.3:
                 continue
             if np.hypot(lms[9].x - lms[0].x, lms[9].y - lms[0].y) < self.min_palm_frac:
-                continue  # far too small for this arm: a phantom hand inside the crop
-            mapper = lambda lm, x0=x0, y0=y0, size=size: ((x0 + lm.x * size) / w, (y0 + lm.y * size) / h, lm.z * size / w)  # noqa: E731
+                continue
+            mapper = lambda lm, x0=x0, y0=y0, size=size: ((x0 + lm.x * size) / w, (y0 + lm.y * size) / h, lm.z * size / w)
             hand = self._hand_dict(self._side(side), handed[0].score, "crop", lms, world, mapper)
             hand["_model_side"] = self._side(handed[0].category_name.lower())
             hands.append(hand)
-        # When one wrist is hidden behind the other hand, both crops can find the same hand.
         if len(hands) == 2:
             a, b = hands
             if np.hypot(a["pts"][0][0] - b["pts"][0][0], a["pts"][0][1] - b["pts"][0][1]) < 0.04:
@@ -251,8 +226,6 @@ class LandmarkExtractor:
                 best[hand["side"]] = hand
         return [best[s] for s in ("left", "right") if s in best]
 
-
-# ---------------------------------------------------------------------- files
 
 def extract_video(video: str | Path, out_path: str | Path, sample_fps: float = 15.0,
                   strategy: str = "auto", mirrored: bool = False, quiet: bool = False) -> dict:

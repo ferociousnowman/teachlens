@@ -1,13 +1,3 @@
-"""python -m ai.gestures <command> ...
-
-  download-models                 fetch MediaPipe model files into models/
-  spike VIDEO                     tonight's distance test: which method finds hands, how often
-  extract VIDEO -o DIR            pose + hand landmarks -> DIR/landmarks.json.gz
-  detect LANDMARKS -o FILE        landmarks -> gestures.json
-  run VIDEO -o DIR                extract + detect in one go
-  live [--source 0]               webcam view of what the rules see
-  evaluate GESTURES LABELS.csv    precision and recall against hand labels
-"""
 from __future__ import annotations
 
 import argparse

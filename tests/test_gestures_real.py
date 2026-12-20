@@ -1,4 +1,3 @@
-"""Real MediaPipe inference on sample photos and a video built from them."""
 from __future__ import annotations
 
 import json
@@ -32,7 +31,6 @@ def test_photo_labels(sample_images, name, strategy):
 
 
 def test_crop_hand_maps_back_to_full_frame(sample_images):
-    """The crop method's landmarks must land where the full-frame method puts them."""
     img = cv2.imread(str(sample_images["pointing_up"]))
     with LandmarkExtractor(strategy="crop", video_mode=False) as ex:
         crop = ex.process(img, 0.0)["hands"][0]
@@ -50,7 +48,7 @@ def test_video_pipeline(gesture_video, tmp_path, strategy):
     assert gestures_cli(["run", str(gesture_video), "-o", str(out), "--strategy", strategy, "--fps", "15"]) == 0
     lm = load_landmarks(out / "landmarks.json.gz")
     assert lm["video"]["fps"] == pytest.approx(30.0)
-    assert len(lm["frames"]) == 60  # 4 s at 15 fps
+    assert len(lm["frames"]) == 60
 
     doc = json.loads((out / "gestures.json").read_text(encoding="utf-8"))
     hand_events = [e for e in doc["events"] if e["label"] not in ("raised_hand", "emphasis")]

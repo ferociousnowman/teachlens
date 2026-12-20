@@ -1,8 +1,3 @@
-"""Read a video at a chosen sample rate, with timestamps on the video's own clock.
-
-Timestamps are frame_index / fps, which is exact for constant-frame-rate video.
-Member 2's ingest step converts every upload to constant frame rate, so use that file.
-"""
 from __future__ import annotations
 
 import sys
@@ -44,7 +39,6 @@ def probe(path: str | Path) -> VideoMeta:
 
 def iter_frames(path: str | Path, sample_fps: float, start: float = 0.0,
                 end: Optional[float] = None) -> Iterator[tuple[float, np.ndarray]]:
-    """Yield (t, frame_bgr) about `sample_fps` times a second. sample_fps <= 0 means every frame."""
     meta = probe(path)
     cap = cv2.VideoCapture(str(path))
     step = 1.0 / sample_fps if sample_fps > 0 else 0.0

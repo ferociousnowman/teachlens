@@ -1,9 +1,3 @@
-"""python -m ai.signs <command> ...
-
-  record --signer ID --signs a,b,c,unknown     record clips from the webcam
-  train DATA_DIR                               leave-one-signer-out test, then train on all clips
-  infer LANDMARKS -o signs.json                find signs in a lecture's landmarks
-"""
 from __future__ import annotations
 
 import argparse

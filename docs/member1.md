@@ -5,7 +5,7 @@ Everything here runs locally on CPU; no AWS calls. The outputs (`gestures.json`,
 
 | Folder | What it does |
 | --- | --- |
-| `ai/gestures` | Video → pose and hand landmarks → per-frame hand shapes → time segments (`gestures.json`). Also the distance test (`spike`), live webcam check (`live`) and scoring against hand labels (`evaluate`). `schemas.py` holds every JSON contract. |
+| `ai/gestures` | Video → pose and hand landmarks → per-frame hand shapes → time segments (`gestures.json`). Also the distance test (`spike`), live webcam check (`live`) and scoring against hand labels (`evaluate`). `schemas.py` re-exports the JSON contracts from `backend/app/contracts.py`. |
 | `ai/signs` | Record sign clips, train a small classifier, test it on a person it never saw, find signs in a lecture (`signs.json`). |
 | `ai/fusion` | Join transcript words, gestures, signs and board boxes on one timeline (`events.json`). |
 | `tests` | 33 tests: real MediaPipe on sample photos, plus synthetic data with known answers. |
@@ -90,7 +90,7 @@ How fusion decides:
 - **Emphasis:** a phrase like *important, remember, key point, exam, pay attention*. A beat gesture, point or raised hand within 2 s is added as supporting evidence; speech alone still counts, and `modalities` shows which.
 - **Sign:** every detected sign, linked to the transcript segment it falls in.
 
-All names, fields and types are in [`ai/gestures/schemas.py`](../ai/gestures/schemas.py). That is our proposal for `contracts.py`.
+All names, fields and types are in [`backend/app/contracts.py`](../backend/app/contracts.py), the team's single source of truth.
 
 ## 6. Signs: data, training and the honest number
 
@@ -151,7 +151,7 @@ events = fuse(transcript, gestures, signs, visuals)   # dicts shaped like schema
 
 - The transcript must be `{"segments": [{"id", "start", "end", "text", "words": [{"word", "start", "end", "confidence"}]}]}` in seconds. Convert Transcribe's output to this; segments without word times still work, with less precise timing.
 - **Board boxes (Member 3)** must be `[x0, y0, x1, y1]` as fractions of the *lecture video frame*, taken from a frame of that video at time `t`. Boxes from the slide PDF do not line up with the fingertip and will give wrong targets.
-- Every function validates its output against `schemas.py` before returning, so a contract break fails loudly.
+- Every function validates its output against the contracts before returning, so a contract break fails loudly.
 
 ## 9. Limitations to state in the README
 

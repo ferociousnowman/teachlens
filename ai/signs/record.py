@@ -1,10 +1,3 @@
-"""Record sign clips from a webcam, named for training.
-
-For each sign: press SPACE to start a set of repetitions, S to skip the sign, Q to quit.
-Each repetition shows a short countdown, records `seconds` of video, then pauses briefly.
-The preview is mirrored like a mirror; the saved clips are not mirrored, like the lecture camera.
-Files: <out>/signer<ID>_<sign>_<NN>.mp4, numbering continues after existing clips.
-"""
 from __future__ import annotations
 
 import re
@@ -38,8 +31,6 @@ def _show(cap, lines, color=(255, 255, 255), wait_ms=1):
 
 
 def write_clip(path: Path, frames: list, stamps: list[float], fallback_fps: float = 30.0) -> float:
-    """Write frames at the rate they really arrived. Webcams often claim 30 fps but deliver 15 in
-    dim light; stamping the file with the claimed rate would halve every clip's duration."""
     fps = (len(frames) - 1) / (stamps[-1] - stamps[0]) if len(frames) > 1 and stamps[-1] > stamps[0] else fallback_fps
     fps = fps if 5 <= fps <= 60 else 30.0
     h, w = frames[0].shape[:2]

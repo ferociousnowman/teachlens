@@ -1,4 +1,3 @@
-"""Draw landmarks on frames, for the distance test, the live view and debugging."""
 from __future__ import annotations
 
 import cv2

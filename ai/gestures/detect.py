@@ -1,4 +1,3 @@
-"""landmarks.json.gz -> gestures.json"""
 from __future__ import annotations
 
 import json
@@ -25,13 +24,13 @@ SCORE_MEANING = {
 
 @dataclass
 class DetectParams:
-    min_score: float = DEFAULT_MIN_SCORE   # below this a frame's hand shape is 'unknown'
+    min_score: float = DEFAULT_MIN_SCORE
     smooth_window_s: float = 0.5
     min_duration_s: float = 0.3
     max_gap_s: float = 0.25
-    skip_resting: bool = True              # ignore hands hanging below the waist line
+    skip_resting: bool = True
     raised_min_duration_s: float = 0.5
-    beat_speed: float = 1.8                # shoulder widths per second
+    beat_speed: float = 1.8
     beat_min_peaks: int = 3
 
 
@@ -78,7 +77,6 @@ def detect_gestures(lm: dict, params: Optional[DetectParams] = None) -> dict:
                                   "direction": [round(float(v), 4) for v in dirs]}
             events.append(ev)
 
-        # raised hand, from pose
         r_scores = [raised_score(fr["pose"], side, width, height) if fr.get("pose") else None for fr in frames]
         r_labels = [None if s is None else ("raised_hand" if s >= 0.5 else "down") for s in r_scores]
         for seg in segments(times, smooth_labels(times, r_labels, p.smooth_window_s), frame_dt,
@@ -87,7 +85,6 @@ def detect_gestures(lm: dict, params: Optional[DetectParams] = None) -> dict:
             events.append({"start": round(seg.start, 3), "end": round(seg.end, 3), "label": "raised_hand",
                            "hand": side, "score": round(float(np.mean(vals)), 3)})
 
-        # emphasis (beat gestures), from pose
         track = wrist_track(frames, side, width, height)
         for start, end, score in beat_segments(times, track, p.beat_speed, p.beat_min_peaks):
             events.append({"start": round(max(0.0, start), 3), "end": round(end, 3), "label": "emphasis",

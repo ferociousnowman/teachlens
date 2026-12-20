@@ -1,11 +1,3 @@
-"""Score gestures.json against hand labels.
-
-Labels CSV columns: start,end,label[,hand]  (seconds or m:ss; hand is left/right, optional;
-rows starting with # are comments).
-A detected event matches a labelled one when the labels agree and their time overlap
-(intersection over union) is at least `iou`. Each event matches at most once.
-Only labels that appear in the CSV are scored; others are listed as unscored.
-"""
 from __future__ import annotations
 
 import csv
@@ -17,7 +9,6 @@ from .schemas import GestureLabel
 
 
 def parse_time(text: str) -> float:
-    """Seconds from '83.5', '1:23.5' or '0:01:23.5' (what a video player shows)."""
     secs = 0.0
     for part in text.strip().split(":"):
         secs = secs * 60 + float(part)
@@ -25,8 +16,6 @@ def parse_time(text: str) -> float:
 
 
 def load_labels(path: str | Path) -> list[dict]:
-    """CSV with columns start,end,label[,hand]. Times in seconds or m:ss. Rows whose first cell
-    starts with '#', and blank rows, are skipped. Labels must be gesture labels from schemas.py."""
     valid = set(get_args(GestureLabel))
     rows = []
     with open(path, newline="", encoding="utf-8-sig") as f:
@@ -97,7 +86,7 @@ def print_report(rep: dict) -> None:
     print(f"match: same label, time overlap (IoU) >= {rep['iou_threshold']}")
     print(f"{'label':12s} {'labelled':>8s} {'detected':>8s} {'precision':>9s} {'recall':>7s}")
     for label, r in rep["per_label"].items():
-        fmt = lambda v: "-" if v is None else f"{v:.2f}"  # noqa: E731
+        fmt = lambda v: "-" if v is None else f"{v:.2f}"
         print(f"{label:12s} {r['labelled']:8d} {r['detected']:8d} {fmt(r['precision']):>9s} {fmt(r['recall']):>7s}")
     o = rep["overall"]
     print(f"overall: precision {o['precision']}, recall {o['recall']} (tp {o['tp']}, fp {o['fp']}, fn {o['fn']})")

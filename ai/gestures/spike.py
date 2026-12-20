@@ -1,12 +1,3 @@
-"""Tonight's distance test: are hands detectable at lecture distance, and with which method?
-
-For every sampled frame, the pose model says which wrists are in view. For each visible
-wrist, we check whether each method found a hand there:
-  full      HandLandmarker on the whole frame
-  crop      pose finds the wrist, HandLandmarker runs on an enlarged crop around it
-  holistic  HolisticLandmarker (pose and hands in one model)
-The detection rate is hands found / wrists visible. An annotated video lets you check by eye.
-"""
 from __future__ import annotations
 
 import json
@@ -38,7 +29,6 @@ def run_spike(video: str | Path, sample_fps: float = 10.0, out_video: Optional[s
     meta = probe(video)
     w, h = meta.width, meta.height
     extractors = {m: LandmarkExtractor(strategy=m, video_mode=True) for m in methods}
-    # the crop extractor also gives the reference pose; make sure one exists
     reference = extractors.get("crop") or LandmarkExtractor(strategy="crop", video_mode=True)
     writer = None
     if out_video:

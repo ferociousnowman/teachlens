@@ -1,8 +1,3 @@
-"""Find recorded sign clips and turn each into a landmark sequence (cached).
-
-Clip file names: signer<ID>_<sign>_<rep>.mp4, for example signer2_question_07.mp4.
-Use the sign name "unknown" for clips of ordinary hand movement that is not a sign.
-"""
 from __future__ import annotations
 
 import gzip
@@ -37,7 +32,6 @@ def find_clips(root: str | Path) -> list[Clip]:
 
 
 def clip_landmarks(clip: Clip, cache_dir: Optional[str | Path] = None, strategy: str = "full") -> dict:
-    """{"video": meta, "frames": [...]} for every frame of the clip. Cached by file size and mtime."""
     stat = clip.path.stat()
     cache = None
     if cache_dir:

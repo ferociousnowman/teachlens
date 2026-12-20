@@ -1,8 +1,3 @@
-"""Shared test fixtures.
-
-The sample photos are MediaPipe's own test images. They are downloaded on first use
-and kept out of git (third-party images); tests that need them skip when offline.
-"""
 from __future__ import annotations
 
 import sys
@@ -56,7 +51,6 @@ def letterbox(img: np.ndarray, size: int = 640) -> np.ndarray:
 
 @pytest.fixture(scope="session")
 def gesture_video(sample_images, tmp_path_factory) -> Path:
-    """4 s at 30 fps: 1 s each of thumbs up, pointing up, victory, thumbs down."""
     path = tmp_path_factory.mktemp("video") / "gestures.mp4"
     writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 30.0, (640, 640))
     for name in ("thumbs_up", "pointing_up", "victory", "thumbs_down"):
@@ -65,3 +59,11 @@ def gesture_video(sample_images, tmp_path_factory) -> Path:
             writer.write(frame)
     writer.release()
     return path
+
+
+@pytest.fixture(autouse=True)
+def aws_backends_by_default(monkeypatch):
+    monkeypatch.setenv("TEACHLENS_STORAGE", "s3")
+    monkeypatch.setenv("TEACHLENS_DB", "dynamodb")
+    monkeypatch.setenv("TEACHLENS_TRANSCRIBER", "aws")
+    monkeypatch.setenv("TEACHLENS_LOG_GROUP", "")

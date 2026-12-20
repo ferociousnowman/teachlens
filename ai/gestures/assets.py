@@ -1,4 +1,3 @@
-"""Where MediaPipe model files live, and how to download them."""
 from __future__ import annotations
 
 import urllib.request

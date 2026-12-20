@@ -1,7 +1,3 @@
-"""Live webcam view: landmarks, gesture label, score and finger count, in real time.
-
-Use it to try gestures and see what the rules make of them. Press q to quit.
-"""
 from __future__ import annotations
 
 import time
@@ -52,7 +48,7 @@ def run_live(source: str | int = 0, strategy: str = "full", min_score: float = D
                 log.append({"frame": n, "side": hand["side"], "label": fl.label, "score": fl.score,
                             "fingers": fl.finger_count})
             if show:
-                canvas = cv2.flip(canvas, 1)  # mirror the display only, so it feels like a mirror
+                canvas = cv2.flip(canvas, 1)
                 for i, line in enumerate(lines or ["no hands"]):
                     put_text(canvas, line, (15, 30 + 28 * i))
                 put_text(canvas, "q to quit", (15, canvas.shape[0] - 15))

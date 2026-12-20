@@ -1,4 +1,3 @@
-"""Logic tests on synthetic data: rules, smoothing, beats, evaluation."""
 from __future__ import annotations
 
 import numpy as np
@@ -35,7 +34,7 @@ def test_segments_drop_short_and_bridge_gaps():
     times = [i * dt for i in range(30)]
     labels = ["point"] * 10 + [None] * 2 + ["point"] * 10 + ["fist"] * 2 + [None] * 6
     segs = segments(times, labels, dt, min_duration=0.3, max_gap=0.25)
-    assert [s.label for s in segs] == ["point"]  # 2-frame gap bridged, 2-frame fist dropped
+    assert [s.label for s in segs] == ["point"]
     assert segs[0].start == 0 and segs[0].end == pytest.approx(22 * dt)
 
 
@@ -44,8 +43,8 @@ def test_beats_found_in_fast_strokes_only(hz):
     t = np.arange(0, 6, 1 / 15)
     track = np.zeros((len(t), 2))
     fast = (t >= 2) & (t < 3.5)
-    track[fast, 1] = 0.6 * np.sin(2 * np.pi * hz * t[fast])      # beat strokes
-    track[~fast, 1] = 0.05 * np.sin(2 * np.pi * 0.3 * t[~fast])   # slow drift
+    track[fast, 1] = 0.6 * np.sin(2 * np.pi * hz * t[fast])
+    track[~fast, 1] = 0.05 * np.sin(2 * np.pi * 0.3 * t[~fast])
     segs = beat_segments(t, track)
     assert len(segs) == 1
     start, end, score = segs[0]
@@ -57,10 +56,10 @@ def test_no_beats_from_jitter_or_jumps():
     rng = np.random.default_rng(0)
     jitter = np.zeros((len(t), 2))
     spikes = rng.choice(len(t), 12, replace=False)
-    jitter[spikes] = rng.normal(0, 0.6, (12, 2))  # one-frame pose glitches
+    jitter[spikes] = rng.normal(0, 0.6, (12, 2))
     assert beat_segments(t, jitter) == []
     jumps = np.zeros((len(t), 2))
-    for k, cut in enumerate((1.0, 2.0, 3.0)):     # camera cuts: the wrist steps once each time
+    for k, cut in enumerate((1.0, 2.0, 3.0)):
         jumps[t >= cut] += (0.8, -0.5)
     assert beat_segments(t, jumps) == []
 

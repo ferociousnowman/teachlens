@@ -1,4 +1,3 @@
-"""Fusion rules on a scripted lecture where the right answers are known."""
 from __future__ import annotations
 
 from ai.fusion.fuse import fuse
@@ -19,7 +18,6 @@ TRANSCRIPT = {"segments": [
     _segment("seg4", 140.0, "This is extremely important for the exam."),
     _segment("seg5", 190.0, "Any question so far?"),
 ]}
-# seg1 word times: first=22.0, conduction=22.4, second=22.8, convection=23.2, third=24.0, radiation=24.4
 
 
 def _g(i, label, start, end, **kw):
@@ -31,9 +29,7 @@ GESTURES = {"video": VIDEO, "events": [
     _g(1, "point", 21.6, 22.6, finger_count=1, pointing={"fingertip": [0.5, 0.5], "direction": [0, -1]}),
     _g(2, "two", 22.7, 23.6, finger_count=2),
     _g(3, "three", 23.8, 24.8, finger_count=3),
-    # pointing up at the equation box above the fingertip
     _g(4, "point", 50.2, 51.6, finger_count=1, pointing={"fingertip": [0.40, 0.60], "direction": [0.0, -1.0]}),
-    # pointing with no deictic word nearby: must not become an event
     _g(5, "point", 80.4, 81.0, finger_count=1, pointing={"fingertip": [0.4, 0.6], "direction": [0, -1]}),
     _g(6, "emphasis", 140.5, 141.8),
 ]}
@@ -63,7 +59,6 @@ def test_fusion_scripted_lecture():
     assert targeted[0]["segment_ids"] == ["seg2"]
     assert any(ev["source"] == "geometry" and ev["kind"] == "inferred" for ev in targeted[0]["evidence"])
     assert "frame_0050" in targeted[0]["frame_ids"]
-    # the pointing at 80 s has no deictic word: no event around it
     assert not [e for e in doc["events"] if 79 <= e["start"] <= 82]
 
     emph = [e for e in by_type["emphasis"] if e["segment_ids"] == ["seg4"]]

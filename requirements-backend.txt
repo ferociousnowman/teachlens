@@ -1,0 +1,12 @@
+# Backend, pipeline and AWS (Member 2). Install with requirements-ai.txt:
+#   python -m pip install -r requirements-ai.txt -r requirements-backend.txt
+fastapi==0.168.3
+uvicorn==0.58.0
+boto3==1.45.5
+python-dotenv==1.2.4
+imageio-ffmpeg==0.8.2
+pypdf==7.4.2
+faster-whisper==1.2.1
+# tests
+httpx==0.29.0
+moto[s3,dynamodb]==5.2.7

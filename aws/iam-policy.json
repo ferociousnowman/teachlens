@@ -1,0 +1,58 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ProjectBucket",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetBucketLocation", "s3:ListBucketVersions"],
+      "Resource": "arn:aws:s3:::REPLACE_WITH_BUCKET"
+    },
+    {
+      "Sid": "ProjectObjects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::REPLACE_WITH_BUCKET/*"
+    },
+    {
+      "Sid": "Transcribe",
+      "Effect": "Allow",
+      "Action": [
+        "transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob", "transcribe:ListTranscriptionJobs",
+        "transcribe:DeleteTranscriptionJob", "transcribe:CreateVocabulary", "transcribe:UpdateVocabulary",
+        "transcribe:GetVocabulary", "transcribe:ListVocabularies", "transcribe:DeleteVocabulary"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "BedrockModelsAndKnowledgeBases",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream",
+        "bedrock:Retrieve", "bedrock:RetrieveAndGenerate",
+        "bedrock:StartIngestionJob", "bedrock:GetIngestionJob", "bedrock:ListIngestionJobs",
+        "bedrock:ListKnowledgeBases", "bedrock:GetKnowledgeBase",
+        "bedrock:ListFoundationModels", "bedrock:GetFoundationModel", "bedrock:ListInferenceProfiles"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "PipelineLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup", "logs:PutRetentionPolicy", "logs:TagResource", "logs:DescribeLogGroups",
+        "logs:CreateLogStream", "logs:PutLogEvents", "logs:DeleteLogGroup"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ProjectTables",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:CreateTable", "dynamodb:DescribeTable", "dynamodb:DeleteTable", "dynamodb:TagResource",
+        "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
+        "dynamodb:Query", "dynamodb:Scan"
+      ],
+      "Resource": "arn:aws:dynamodb:*:*:table/teachlens-*"
+    }
+  ]
+}

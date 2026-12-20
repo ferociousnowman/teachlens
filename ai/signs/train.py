@@ -1,12 +1,3 @@
-"""Train the sign classifier and measure it honestly.
-
-Evaluation is leave-one-signer-out: for each signer, train on everyone else and test on
-that signer's clips. A random split would put the same person's near-identical clips on
-both sides and overstate accuracy.
-
-A prediction becomes "unknown" when the best probability is below `threshold`, or when
-the best class is the recorded "unknown" class.
-"""
 from __future__ import annotations
 
 import json

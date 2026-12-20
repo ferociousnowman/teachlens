@@ -29,3 +29,16 @@ python -m pytest tests -q
 ```
 
 Commands, output formats and limitations: [docs/member1.md](docs/member1.md).
+
+## Backend, AWS and pipeline (Member 2)
+
+```powershell
+python -m pip install -r requirements-backend.txt
+copy .env.example .env                 # your own keys; never commit .env
+python -m aws.create                   # S3 bucket and DynamoDB tables
+python -m aws.check                    # S3, DynamoDB, Transcribe, Nova, embeddings
+python -m backend.pipeline run lecture.mp4 --title "Heat loss in winter"
+uvicorn backend.app.main:app --reload  # API docs at http://localhost:8000/docs
+```
+
+AWS setup, the API for the frontend, hooks for Member 3, costs and cleanup: [docs/member2.md](docs/member2.md).

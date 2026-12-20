@@ -1,4 +1,3 @@
-"""python -m ai.fusion --transcript T --gestures G [--signs S] [--visuals V] -o events.json"""
 from __future__ import annotations
 
 import argparse
