@@ -61,13 +61,26 @@ def analyse_image(image_path: Path, frame_id: str, t: float, width: int, height:
                        source="ocr", model="tesseract")
 
 
+WINDOWS_TESSERACT = [Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
+                     Path(r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe")]
+
+
+def find_tesseract(command: str) -> str | None:
+    if Path(command).is_file():
+        return command
+    found = shutil.which(command)
+    if found:
+        return found
+    return next((str(p) for p in WINDOWS_TESSERACT if p.is_file()), None)
+
+
 def run(work_dir: Path, lecture_id: str) -> str:
     folder = Path(work_dir)
     manifest = FramesFile.model_validate_json((folder / "frames.json").read_text(encoding="utf-8"))
     if not manifest.frames:
         raise ValueError("frames.json contains no frames")
-    command = get_settings().tesseract_cmd
-    if not Path(command).is_file() and shutil.which(command) is None:
+    command = find_tesseract(get_settings().tesseract_cmd)
+    if command is None:
         raise RuntimeError("Tesseract is not installed or not on PATH; set TEACHLENS_TESSERACT_CMD to its executable")
     cache_path = folder / ".visual-analysis-cache.json"
     cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
